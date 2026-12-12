@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block content %}
+<section class="contenedor ruta">
+  <span class="eyebrow">Monterrey · Nuevo León</span>
+  <h1>Conocer el proyecto</h1>
+  <p>Somos una comunidad ciudadana surgida en LABNL. Buscamos, medimos y proponemos sombra para caminar por Monterrey.</p>
+  <div class="destinos">
+    <a href="#documentos">Leer documentos</a>
+    <a href="/discusiones?estado=history">Acuerdos e historial de cierres</a>
+    <a href="/miembros">Personas y membresía</a>
+    <a href="/asistente">Preguntar sobre el proyecto</a>
+  </div>
+  <details><summary>Más sobre la comunidad</summary>
+    <div class="destinos"><a href="/actividades">Lo que hicimos</a><a href="/archivo-proton">Archivo público</a>
+    <a href="/rolitas">Rolitas para el solazo</a><a href="/revision">Mesa de revisión</a>
+    <a href="https://t.me/pls_labnl_bot">Bot de rutas con sombra en Telegram ↗</a></div>
+  <dl class="pulso" aria-label="Actividad de la comunidad">
+    <div><dt>Conversaciones abiertas</dt><dd>{{ pulse.conversaciones }}</dd></div>
+    <div><dt>Aportaciones en 30 días</dt><dd>{{ pulse.aportaciones }}</dd></div>
+    <div><dt>Tareas por tomar</dt><dd>{{ pulse.tareas }}</dd></div>
+    <div><dt>Personas con cuenta</dt><dd>{{ pulse.personas }}</dd></div>
+  </dl></details></section>
+<section class="contenedor seccion" id="documentos"><div class="seccion-titulo"><div><span class="eyebrow">Repositorio de la comunidad</span><h2>Documentos</h2></div><p>Todos los textos son propuestas abiertas a comentarios hasta que la comunidad los aprueba. Cada uno conserva sus versiones.</p></div>
+  <h3 class="subtitulo-docs">Para empezar</h3>
+  <div class="documentos-grid">{% for slug in esenciales %}{% for d in docs if d.slug==slug %}<a class="tarjeta-doc" href="/{{ d.slug }}.html"><span class="doc-num">{{ 'Oficial' if d.status=='official' else 'Propuesta' }} · v{{ d.version }}</span><h3>{{ d.title }}</h3><p>{{ d.intro }}</p><span class="flecha" aria-hidden="true">↗</span></a>{% endfor %}{% endfor %}</div>
+  <h3 class="subtitulo-docs">Más documentos</h3>
+  <ul class="lista-docs">{% for d in docs if d.slug not in esenciales %}<li><a href="/{{ d.slug }}.html"><strong>{{ d.title }}</strong><span>{{ d.intro }}</span></a><small>{{ 'Oficial' if d.status=='official' else 'Propuesta' }} · v{{ d.version }}</small></li>{% endfor %}</ul>
+</section>
+
+{% endblock %}

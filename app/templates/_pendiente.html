@@ -1,0 +1,6 @@
+{% macro tarea(t) %}
+<a class="siguiente" href="/trabajo?tarea={{ t.id }}#tarea-{{ t.id }}">
+  <strong>{% if t.state=='pending_acceptance' %}Responder propuesta{% elif t.state=='in_progress' %}Continuar mi tarea{% elif t.decision=='changes' %}Corregir mi entrega{% elif t.decision=='approve' %}Ver entrega aprobada{% else %}Ver entrega en revisión{% endif %}</strong>
+  <span>{{ t.title }}{% if t.due_date %} · Entrega {{ t.due_date.split('-')|reverse|join('/') }}{% endif %}</span>
+</a>
+{% endmacro %}

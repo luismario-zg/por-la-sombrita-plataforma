@@ -1,82 +1,131 @@
 {% extends 'base.html' %}
 {% block head_extra %}<link rel="stylesheet" href="{{ url_for('static',filename='community.css') }}">{% endblock %}
-{% macro chip(kind,key_label,value,label,options=None,api=None) %}{% if options %}<details class="chip-menu"><summary class="chip chip-{{ kind }} {{ kind }}-{{ value }}" aria-label="{{ key_label }}: {{ label }}. Pulsa para cambiarla"><span class="chip-key">{{ key_label }}</span>{{ label }}<span class="chip-caret" aria-hidden="true">▾</span></summary><form data-api="{{ api }}" class="chip-options"><p class="chip-options-title">Cambiar {{ key_label|lower }}</p>{% for key,option in options.items() %}<button type="submit" name="{{ kind }}" value="{{ key }}" class="{{ kind }}-{{ key }}"{% if key == value %} aria-current="true" disabled{% endif %}>{{ option }}</button>{% endfor %}<p class="form-error" role="alert"></p></form></details>{% else %}<span class="chip chip-{{ kind }} {{ kind }}-{{ value }}"><span class="chip-key">{{ key_label }}</span>{{ label }}</span>{% endif %}{% endmacro %}
-{% macro filter_menu(key,label,options,current) %}<details class="chip-menu filter-menu"><summary class="chip{% if current %} is-active{% endif %}" aria-label="Filtrar por {{ label|lower }}: {{ options[current] if current else 'todas' }}"><span class="chip-key">{{ label }}</span>{{ options[current] if current else 'Todas' }}<span class="chip-caret" aria-hidden="true">▾</span></summary><div class="chip-options"><p class="chip-options-title">Filtrar por {{ label|lower }}</p><a href="{{ filter_url(key,'') }}"{% if not current %} aria-current="true"{% endif %}>Todas</a>{% for value,option in options.items() %}<a href="{{ filter_url(key,value) }}" class="priority-{{ value }}"{% if value == current %} aria-current="true"{% endif %}>{{ option }}</a>{% endfor %}</div></details>{% endmacro %}
+{% macro filter_group(key,label,options,current) %}
+  <div class="filter-group"><strong>{{ label }}</strong>
+    <a href="{{ filter_url(key,'') }}"{% if not current %} aria-current="true"{% endif %}>Todas</a>
+    {% for value,option in options.items() %}<a href="{{ filter_url(key,value) }}"{% if value == current %} aria-current="true"{% endif %}>{{ option }}</a>{% endfor %}
+  </div>
+{% endmacro %}
+{% macro edit_option(task,key,label,options) %}
+  <form data-api="/api/community/tasks/{{ task.id }}/{{ key }}">
+    <fieldset><legend>{{ label }}</legend>
+    {% for value,option in options.items() %}
+      <label class="check"><input type="radio" name="{{ key }}" value="{{ value }}"{% if value == task[key] %} aria-current="true" disabled{% else %} required{% endif %}>{{ option }}{% if value == task[key] %} (actual){% endif %}</label>
+    {% endfor %}</fieldset>
+    <p class="form-error" role="alert"></p><button class="small-button">Guardar {{ 'la categoría' if key == 'category' else 'la prioridad' }}</button>
+  </form>
+{% endmacro %}
 {% block content %}
+{% set participant = me and not me.must_change and me.role in ['owner','admin','reviewer','member'] %}
+{% set filtered = filters.categoria or filters.prioridad or filters.toma %}
 <div class="contenedor community-page">
   {% include 'community/_nav.html' %}
-  <header class="community-hero"><p class="eyebrow">Organización horizontal</p><h1>Trabajo comunitario</h1>
-    <p class="texto-grande">Las tareas pueden avanzar en paralelo. Una responsabilidad solo se vuelve compromiso cuando la persona propuesta la acepta y fija una fecha.</p></header>
-
-  {% if me and me.role in ['owner','admin','reviewer','member'] %}
-  <section class="community-panel" id="nueva-tarea"><h2>Crear una tarea</h2>
+  <header class="community-hero"><p class="eyebrow">Quiero ayudar</p><h1>Tareas</h1>
+    <p>Abre una tarea para ver qué hace falta. Solo te comprometes cuando confirmas una fecha.</p>
+  </header>
+  <section class="community-list" id="tareas" aria-label="Tareas">
+  <p>{% if filtered %}{{ filtered_total }} de {{ task_total }} tareas con estos filtros. <a href="/trabajo#tareas">Quitar filtros</a>{% else %}{{ task_total }} {{ "tarea registrada" if task_total == 1 else "tareas registradas" }} con historial público.{% endif %}</p>
+  <details class="community-tool"><summary>Filtrar{% if filtered %} · {{ [categories.get(filters.categoria),priorities.get(filters.prioridad),take_filters.get(filters.toma)]|select|join(' · ') }}{% endif %}</summary>
+    {{ filter_group("toma","Disponibilidad",take_filters,filters.toma) }}
+    {{ filter_group("categoria","Categoría",categories,filters.categoria) }}
+    {{ filter_group("prioridad","Prioridad",priorities,filters.prioridad) }}
+  </details>
+  {% if participant %}
+  <details class="community-tool" id="nueva-tarea"><summary>Crear tarea</summary>
     <form data-api="/api/community/tasks" class="community-form-grid">
       <label>Título<input name="title" maxlength="160" required></label>
       <label>Categoría<select name="category">{% for key,label in categories.items() %}<option value="{{ key }}"{% if key == 'general' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-      <label>Prioridad<select name="priority">{% for key,label in priorities.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
-      <label class="wide">Descripción<textarea name="description" maxlength="6000" required></textarea></label>
+      <label>Prioridad<select name="priority">{% for key,label in priorities.items() %}<option value="{{ key }}"{% if key == "normal" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="wide">Qué hay que entregar<textarea name="description" maxlength="6000" required></textarea></label>
       <label>Referencia opcional<input name="reference" maxlength="500" placeholder="Acta, documento o rolitas"></label>
-      <label>Proponer responsable<select name="assignee_id" data-number><option value="">Dejar abierta</option>{% for person in people %}<option value="{{ person.id }}">{{ person.name }}{% if person.id == me.id %} (yo){% endif %}</option>{% endfor %}</select></label>
-      <label>Plazo si te la asignas<input type="date" name="due_date"></label>
+      <label>Proponer responsable<select name="assignee_id" data-self="{{ me.id }}" data-number><option value="">Dejar abierta</option>{% for person in people %}<option value="{{ person.id }}">{{ person.name }}{% if person.id == me.id %} (yo){% endif %}</option>{% endfor %}</select></label>
+      <label>Plazo si te la asignas<input type="date" name="due_date" min="{{ today }}"></label>
       <p class="form-note wide">Si eliges a otra persona, recibirá una propuesta y decidirá si acepta. La fecha la fija ella al aceptar.</p>
-      <details class="wide task-done-create"><summary>Ya se realizó: registrarla como hecha</summary><div class="community-form-grid"><label class="check wide"><input type="checkbox" name="already_done">Esta tarea ya se hizo; registrarla directamente como realizada</label><label>Fecha en que se realizó<input type="date" name="completed_on" max="{{ today }}"></label><label>Quién la realizó<select name="performer_id" data-number><option value="">Otra persona sin cuenta (escribe su nombre)</option>{% for person in everyone %}<option value="{{ person.id }}"{% if person.id == me.id %} selected{% endif %}>{{ person.name }}{% if person.id == me.id %} (yo){% endif %}</option>{% endfor %}</select></label><label>Nombre, si no tiene cuenta<input name="performer_name" maxlength="160" placeholder="Solo si elegiste «Otra persona»"></label><label class="wide">Qué se hizo y evidencia<textarea name="note" maxlength="3000" placeholder="Resultado, enlace, foto en Proton o acta donde consta"></textarea></label></div><p class="form-note">Quedará cerrada con la fecha real y la persona que la hizo. Tu nombre queda en el historial como quien la reportó.</p></details>
+      <details class="wide task-done-create"><summary>Registrar trabajo anterior</summary><div class="community-form-grid"><label class="check wide"><input type="checkbox" name="already_done">Esta tarea ya se hizo. Quiero registrarla como realizada.</label><label>Fecha en que se realizó<input type="date" name="completed_on" max="{{ today }}"></label><label>Quién la realizó<select name="performer_id" data-number><option value="">Otra persona sin cuenta (escribe su nombre)</option>{% for person in everyone %}<option value="{{ person.id }}"{% if person.id == me.id %} selected{% endif %}>{{ person.name }}{% if person.id == me.id %} (yo){% endif %}</option>{% endfor %}</select></label><label>Nombre, si no tiene cuenta<input name="performer_name" maxlength="160" placeholder="Solo si elegiste «Otra persona»"></label><label class="wide">Qué se hizo y evidencia<textarea name="note" maxlength="3000" placeholder="Resultado, enlace, foto en Proton o acta donde consta"></textarea></label></div><p class="form-note">Quedará cerrada con la fecha real y la persona que la hizo. Tu nombre queda en el historial como quien la reportó.</p></details>
       <p class="form-error wide" role="alert"></p><button class="small-button" type="submit">Crear tarea</button>
     </form>
-  </section>
+  </details>
   {% endif %}
 
-  {% if me %}<section class="community-notifications" aria-labelledby="avisos"><h2 id="avisos">Tus avisos</h2>
-    {% if notifications %}<ul>{% for notice in notifications %}<li class="{{ 'unread' if not notice.read_at }}"><a href="{{ notice.href }}"><strong>{{ notice.title }}</strong><span>{{ notice.body }}</span></a>{% if not notice.read_at %}<form data-api="/api/community/notifications/{{ notice.id }}/read"><p class="form-error" role="alert"></p><button class="small-button">Marcar leído</button></form>{% endif %}</li>{% endfor %}</ul>
-    {% else %}<p class="community-empty">No tienes avisos pendientes.</p>{% endif %}
-  </section>{% endif %}
-
-  <section class="community-list" id="tareas"><div class="community-section-title task-list-head"><div><h2>Tareas</h2><p>{% if filters.categoria or filters.prioridad or filters.toma %}{{ filtered_total }} de {{ task_total }} tareas con estos filtros.{% else %}{{ task_total }} {{ "tarea registrada" if task_total == 1 else "tareas registradas" }} con historial público.{% endif %}</p></div>
-    <div class="task-filters" role="group" aria-label="Filtrar tareas">{{ filter_menu("categoria","Categoría",categories,filters.categoria) }}{{ filter_menu("prioridad","Prioridad",priorities,filters.prioridad) }}{{ filter_menu("toma","Toma",take_filters,filters.toma) }}{% if filters.categoria or filters.prioridad or filters.toma %}<a class="filter-clear" href="/trabajo#tareas">Quitar filtros</a>{% endif %}</div></div>
   {% if pending_proposals %}<p class="task-proposals-notice"><strong>{{ pending_proposals }} {{ "tarea propuesta" if pending_proposals == 1 else "tareas propuestas" }} sin cuenta por revisar.</strong> <a href="/moderacion/aportaciones#tareas-propuestas">Revisar →</a></p>{% endif %}
-  {% if not me %}<details class="task-guest-proposal"><summary>+ Proponer una tarea sin cuenta</summary>
+  {% if not me %}<details class="community-tool" id="proponer"><summary>Proponer una tarea sin cuenta</summary>
     <form data-api="/api/community/task-proposals" data-success="guest-submission" class="community-form-grid">
       <label class="wide">Qué hace falta hacer<input name="title" maxlength="160" required placeholder="Por ejemplo: medir la sombra en la plaza de mi colonia"></label>
       <label class="wide">Detalles<textarea name="description" maxlength="6000" required placeholder="Por qué importa, dónde y cualquier dato útil"></textarea></label>
       <label>Categoría sugerida<select name="category">{% for key,label in categories.items() %}<option value="{{ key }}"{% if key == 'general' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
       <div class="wide">{% include 'participation/_guest_fields.html' %}</div>
-      <p class="form-note wide">Una persona moderadora la revisará antes de publicarla. Se mostrará tu nombre elegido; tus datos de contacto no se publican.</p>
-      <p class="form-error wide" role="alert"></p><button class="small-button" type="submit">Enviar propuesta</button>
+      <p class="form-note wide">Una persona moderadora la revisará antes de publicarla. Se mostrará tu nombre elegido. Tus datos de contacto no se publican.</p>
+      <p class="form-error wide" role="alert"></p><button class="small-button" type="submit">Enviar a revisión</button>
     </form></details>
-  <p class="form-note"><a href="{{ url_for('account', next='/trabajo') }}">Entra con tu cuenta</a> para crear tareas directamente.</p>
-  {% elif me.role in ['owner','admin','reviewer','member'] %}<p class="form-note"><a href="#nueva-tarea">+ Crear una tarea</a></p>{% endif %}
-  {% if tasks|length > 5 %}<nav class="task-index" aria-label="Índice de tareas"><ol>{% for task in tasks %}<li><a href="#tarea-{{ task.id }}">{{ task.title }}</a><span class="task-index-tags">{{ chip("priority","Prioridad",task.priority,priorities[task.priority]) }}</span><span class="task-index-state">{% if task.completed_on %}Realizada · {{ task.performer_name }} · {{ task.completed_on }}{% else %}{{ task_states[task.state] }} · {{ task.assignee_name or 'Por tomar' }}{% endif %}</span></li>{% endfor %}</ol></nav>{% endif %}
+  {% endif %}
+
+  <div class="task-index">
   {% for task in tasks %}
-    <article class="task-card priority-{{ task.priority }}" id="tarea-{{ task.id }}">
-      {% set participant = me and not me.must_change and me.role in ['owner','admin','reviewer','member'] %}
-      <header><div class="task-tags">{{ chip("category","Categoría",task.category,categories[task.category],categories if participant else None,"/api/community/tasks/%d/category"|format(task.id)) }}{{ chip("priority","Prioridad",task.priority,priorities[task.priority],priorities if participant and task.state != 'closed' else None,"/api/community/tasks/%d/priority"|format(task.id)) }}{{ chip("state","Estado",task.state,task_states[task.state]) }}</div><h3>{{ task.title }}</h3></header>
+    {% set mine = me and task.assignee == me.id %}
+    {% set group = 'Cerradas' if task.state == 'closed' else 'Mis pendientes' if mine else 'Disponibles' if task.state == 'open' else 'En equipo' %}
+    {% if loop.changed(group) %}<h2>{{ group }}</h2>{% endif %}
+    {% set current_reviews = task.reviews|selectattr('deliverable_version','equalto',task.deliverable_version)|list %}
+    {% set decision = current_reviews[-1].decision if current_reviews else '' %}
+    {% set reviewed = me and me.id in current_reviews|map(attribute='reviewer') %}
+    <details class="task-card priority-{{ task.priority }}" id="tarea-{{ task.id }}">
+      <summary><h3>{{ task.title }}</h3>
+        <span>{% if task.completed_on %}Realizada · {{ task.performer_name }} · {{ task.completed_on }}
+        {% elif task.state == 'closed' %}Cerrada
+        {% elif mine and task.state == 'pending_acceptance' %}Te proponen esta tarea
+        {% elif decision == 'changes' %}Cambios solicitados
+        {% elif decision == 'approve' %}Entrega aprobada · Falta registrar el resultado
+        {% elif task.state == 'review' %}En revisión
+        {% else %}{{ task_states[task.state] }}{% endif %}
+        {% if task.due_date and task.state != 'closed' %} · {{ 'Plazo vencido' if task.due_date < today else 'Entrega' }} {{ task.due_date }}{% endif %}</span>
+      </summary>
+      <h4>Qué hay que entregar</h4>
       <p class="preserve">{{ task.description }}</p>
       {% if task.reference %}<p class="community-reference"><strong>Referencia:</strong> {{ task.reference }}</p>{% endif %}
-      <dl class="task-meta"><div><dt>{{ "Propuso" if task.proposer_name else "Creó" }}</dt><dd>{% if task.proposer_name %}{{ task.proposer_name }} <span class="guest-label">Sin cuenta</span>{% else %}{{ task.creator_name }}{% endif %}</dd></div><div><dt>Responsable</dt><dd>{{ task.performer_name if task.completed_on else (task.assignee_name or 'Por tomar') }}</dd></div><div><dt>Plazo</dt><dd>{{ ('Realizada el ' ~ task.completed_on) if task.completed_on else (task.due_date or 'Sin compromiso todavía') }}</dd></div></dl>
+      <dl class="task-meta"><div><dt>{{ "Propuso" if task.proposer_name else "Creó" }}</dt><dd>{% if task.proposer_name %}{{ task.proposer_name }} <span class="guest-label">Sin cuenta</span>{% else %}{{ task.creator_name }}{% endif %}</dd></div><div><dt>{{ 'Propuesta para' if task.state == 'pending_acceptance' else 'Responsable' }}</dt><dd>{{ task.performer_name if task.completed_on else (task.assignee_name or 'Por tomar') }}</dd></div><div><dt>Plazo</dt><dd>{{ ('Realizada el ' ~ task.completed_on) if task.completed_on else (task.due_date or 'Sin compromiso todavía') }}</dd></div></dl>
 
       {% if task.completed_on %}<p class="task-done"><strong>Realizada por {{ task.performer_name }} el {{ task.completed_on }}.</strong> Reportó {{ task.closer_name }}.</p>{% if task.close_note %}<p class="preserve task-done-note">{{ task.close_note }}</p>{% endif %}{% endif %}
-      {% if task.deliverable %}<section class="deliverable"><h4>Entregable · versión {{ task.deliverable_version }}</h4><p class="preserve">{{ task.deliverable }}</p>
-        {% if task.reviews %}<ul>{% for review in task.reviews %}<li><strong>{{ review.reviewer_name }}</strong> · {{ 'Aprobó' if review.decision == 'approve' else 'Pidió cambios' }} la versión {{ review.deliverable_version }}<p>{{ review.comment }}</p></li>{% endfor %}</ul>{% endif %}</section>{% endif %}
 
-      {% if me and me.role in ['owner','admin','reviewer','member'] and task.state != 'closed' %}
-      <div class="task-actions" aria-label="Acciones de la tarea" role="group">
-        {% if task.state == 'open' %}
-          <details name="acciones-{{ task.id }}" class="primary"><summary>Tomar tarea</summary><form data-api="/api/community/tasks/{{ task.id }}/take"><label>Fecha prometida<input type="date" name="due_date" required></label><p class="form-error" role="alert"></p><button class="small-button">Asumir responsabilidad</button></form></details>
-          <details name="acciones-{{ task.id }}"><summary>Proponer a alguien</summary><form data-api="/api/community/tasks/{{ task.id }}/propose"><label>Persona<select name="assignee_id" data-number required>{% for person in people %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}</select></label><p class="form-error" role="alert"></p><button class="small-button">Enviar propuesta</button></form></details>
-        {% elif task.state == 'pending_acceptance' and task.assignee == me.id %}
-          <details name="acciones-{{ task.id }}" class="primary" open><summary>Responder propuesta</summary><form data-api="/api/community/tasks/{{ task.id }}/assignment"><label>Fecha prometida al aceptar<input type="date" name="due_date"></label><label>Motivo opcional al rechazar<textarea name="reason" maxlength="1000"></textarea></label><p class="form-error" role="alert"></p><div class="fila"><button class="small-button" name="decision" value="accept">Aceptar</button><button class="small-button" name="decision" value="reject">Rechazar</button></div></form></details>
-        {% elif task.state in ['in_progress','review'] and task.assignee == me.id %}
-          <details name="acciones-{{ task.id }}" class="primary"><summary>{{ 'Nueva versión del entregable' if task.deliverable else 'Presentar entregable' }}</summary><form data-api="/api/community/tasks/{{ task.id }}/deliverable"><label>Resultado o vínculo verificable<textarea name="body" maxlength="12000" required>{{ task.deliverable }}</textarea></label><p class="form-error" role="alert"></p><button class="small-button">Enviar a revisión comunitaria</button></form></details>
-        {% endif %}
-        {% if task.state == 'review' and task.assignee != me.id %}<details name="acciones-{{ task.id }}" class="primary"><summary>Revisar entregable</summary><form data-api="/api/community/tasks/{{ task.id }}/reviews"><label>Comentario<textarea name="comment" maxlength="3000" required></textarea></label><p class="form-error" role="alert"></p><div class="fila"><button class="small-button" name="decision" value="approve">Aprobar</button><button class="small-button" name="decision" value="changes">Pedir cambios</button></div></form></details>{% endif %}
-        <details name="acciones-{{ task.id }}"><summary>Ya se hizo</summary><form data-api="/api/community/tasks/{{ task.id }}/done" class="community-form-grid"><label>Fecha en que se realizó<input type="date" name="completed_on" max="{{ today }}" required></label><label>Quién la realizó<select name="performer_id" data-number><option value="">Otra persona sin cuenta (escribe su nombre)</option>{% for person in everyone %}<option value="{{ person.id }}"{% if person.id == me.id %} selected{% endif %}>{{ person.name }}{% if person.id == me.id %} (yo){% endif %}</option>{% endfor %}</select></label><label>Nombre, si no tiene cuenta<input name="performer_name" maxlength="160" placeholder="Solo si elegiste «Otra persona»"></label><label class="wide">Qué se hizo y evidencia<textarea name="note" maxlength="3000" required placeholder="Resultado, enlace, foto en Proton o acta donde consta"></textarea></label><p class="form-note wide">Registra trabajo ya realizado, aunque no se haya tomado aquí. Tu nombre queda en el historial como quien lo reporta.</p><p class="form-error wide" role="alert"></p><button class="small-button">Registrar como realizada</button></form></details>
-        <details name="acciones-{{ task.id }}"><summary>Cerrar tarea</summary><form data-api="/api/community/tasks/{{ task.id }}/close"><label>Resultado y razón del cierre<textarea name="note" maxlength="3000" required></textarea></label><p class="form-error" role="alert"></p><button class="small-button">Registrar cierre</button></form></details>
-      </div>{% endif %}
-      <details class="task-history"><summary>Historial ({{ task.events|length }})</summary><ol>{% for event in task.events %}<li><time>{{ event.created }}</time> · {{ event.actor_name or 'Sistema' }}<p>{{ event.detail }}</p></li>{% endfor %}</ol></details>
+      {% if task.state == 'closed' and not task.completed_on %}<p class="preserve"><strong>Cerró {{ task.closer_name }}</strong> · {{ task.close_note }}</p>{% endif %}
+      {% if task.deliverable %}
+        <section class="deliverable"><h4>Entrega · versión {{ task.deliverable_version }}</h4>
+          <p class="preserve">{{ task.deliverable }}</p>
+          {% for review in current_reviews %}
+            <p><strong>{{ review.reviewer_name }} {{ 'aprobó' if review.decision == 'approve' else 'pidió cambios en' }} esta versión</strong></p>
+            <p class="preserve">{{ review.comment }}</p>
+          {% endfor %}
+          {% if task.state == 'review' %}<p>{{ 'La aprobación no cierra la tarea. Falta registrar el resultado.' if decision else 'En revisión. Otra persona con permiso de participación puede revisar esta entrega.' }}</p>{% endif %}
+          {% if task.reviews|length > current_reviews|length %}
+            <details><summary>Revisiones anteriores</summary>
+            {% for review in task.reviews if review.deliverable_version != task.deliverable_version %}
+            <p>{{ review.reviewer_name }} · {{ 'Aprobó' if review.decision == 'approve' else 'Pidió cambios en' }} la versión {{ review.deliverable_version }}</p>
+            <p class="preserve">{{ review.comment }}</p>
+            {% endfor %}</details>
+          {% endif %}
+        </section>
+      {% endif %}
+      {% if not me and task.state == 'open' %}
+        <p>Necesitas una cuenta habilitada para tomar esta tarea.</p>
+        <a class="small-button" data-task-login href="{{ url_for('account',next=request.full_path.rstrip('?') ~ '#tarea-' ~ task.id) }}">Entrar para tomarla</a>
+      {% elif participant and task.state != 'closed' %}
+        {% include 'community/_task_actions.html' %}
+      {% elif me and not participant and task.state != 'closed' %}<p>Tu cuenta todavía no puede asumir tareas.</p>{% endif %}
+      <p>{{ categories[task.category] }} · Prioridad {{ priorities[task.priority]|lower }} · <a href="#tarea-{{ task.id }}">Enlace a esta tarea</a></p>
+      {% if participant %}<details class="task-edit"><summary>Editar detalles</summary>
+        {{ edit_option(task,'category','Categoría',categories) }}
+        {% if task.state != 'closed' %}{{ edit_option(task,'priority','Prioridad',priorities) }}{% endif %}
+      </details>{% endif %}
+      <details class="task-history"><summary>Historial ({{ task.events|length }})</summary><ol>{% for event in task.events %}<li><time datetime="{{ event.created }}">{{ event.created|fecha }}</time> · {{ event.actor_name or 'Sistema' }}<p>{{ event.detail }}</p></li>{% endfor %}</ol></details>
       {% with comments=task.comments,target_type='task',target_id=task.id %}{% include 'community/_comments.html' %}{% endwith %}
-    </article>
+    </details>
   {% else %}<p class="community-empty">{% if filters.categoria or filters.prioridad or filters.toma %}Ninguna tarea coincide con estos filtros. <a href="/trabajo#tareas">Quitar filtros</a>{% else %}Todavía no hay tareas. Una persona con cuenta puede abrir la primera, o cualquiera puede proponerla.{% endif %}</p>{% endfor %}
+  </div>
   {% include '_pagination.html' %}
   </section>
+  {% if me %}<details class="community-notifications" id="avisos"><summary>Tus avisos · {{ notifications|rejectattr("read_at")|list|length }} sin leer</summary>
+    {% if notifications %}<ul>{% for notice in notifications %}<li class="{{ 'unread' if participant and not notice.read_at }}"><a href="{{ notice.href }}"><strong>{{ notice.title }}</strong><span>{{ notice.body }}</span></a>{% if participant and not notice.read_at %}<form data-api="/api/community/notifications/{{ notice.id }}/read"><p class="form-error" role="alert"></p><button class="small-button">Marcar leído</button></form>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="community-empty">No tienes avisos pendientes.</p>{% endif %}
+  </details>{% endif %}
+
 </div>
 {% endblock %}
 {% block scripts %}<script defer src="{{ url_for('static',filename='community.js') }}"></script>{% endblock %}

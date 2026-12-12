@@ -1,5 +1,19 @@
 # Validación del primer prototipo
 
+## Navegación comunitaria · 12 de diciembre de 2026
+
+La suite completa pasó con 124 pruebas. JavaScript validado con Node. En Chromium
+con datos ficticios y una base temporal se comprobaron 15 vistas públicas a 320,
+390 y 1280 px, sin desbordamiento horizontal ni errores de JavaScript. Se envió
+una opinión sin cuenta, se moderó y se comprobó el enlace al resultado. Se tomó
+una tarea desde la lista filtrada, se retomó en Inicio y se entregó para revisión.
+
+A 360 px se probó comentar una sección y proponer una tarea como invitado, así
+como consultar cuenta, moderación, administración, planeación, mesa e hilo con
+permisos. En el hilo se preparó una ficha manual, se aprobó y se registró un
+cierre sin edición con confirmación expresa. Estos ensayos no sustituyen la
+evaluación con personas prevista en [la hoja de ruta](ROADMAP.md).
+
 ## Revisión y mejoras del 26 de septiembre de 2026
 
 Recorrido con Chromium a 1440 px y 390 px de 22 rutas públicas del sitio publicado: sin

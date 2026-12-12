@@ -275,13 +275,19 @@ def _comments(target_type, target_id):
 
 @bp.get("/trabajo")
 def work():
+    current = user()
+    # La página del enlace directo debe usar exactamente el orden de la lista.
+    viewer_id = current["id"] if current else None
+    order = """CASE WHEN t.state='closed' THEN 3 WHEN t.assignee=? THEN 0
+                    WHEN t.state='open' THEN 1 ELSE 2 END,
+               CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
+               t.updated DESC,t.id DESC"""
     target=request.args.get('tarea','')
     if target.isascii() and target.isdecimal() and len(target)<=16:
-        row=db().execute("""SELECT page FROM (SELECT t.id,(ROW_NUMBER() OVER (
-            ORDER BY t.state='closed',CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,t.updated DESC,t.id DESC
-            )-1)/?+1 AS page FROM community_tasks t) WHERE id=?""",(PAGE_SIZE,int(target))).fetchone()
+        row=db().execute(f"""SELECT page FROM (SELECT t.id,(ROW_NUMBER() OVER (
+            ORDER BY {order}
+            )-1)/?+1 AS page FROM community_tasks t) WHERE id=?""",(viewer_id,PAGE_SIZE,int(target))).fetchone()
         if row:return redirect(f"/trabajo?pagina={row['page']}#tarea-{int(target)}")
-    current = user()
     if current:
         sync_task_notifications(db())
     page = page_number()
@@ -308,9 +314,9 @@ def work():
         LEFT JOIN users assignee ON assignee.id=t.assignee
         LEFT JOIN users performer ON performer.id=t.completed_by
         LEFT JOIN users closer ON closer.id=t.closed_by
-        LEFT JOIN community_task_proposals proposal ON proposal.task_id=t.id"""+where+"""
-        ORDER BY t.state='closed',CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,t.updated DESC,t.id DESC LIMIT ? OFFSET ?""",
-        (*params,PAGE_SIZE+1,(page-1)*PAGE_SIZE),
+        LEFT JOIN community_task_proposals proposal ON proposal.task_id=t.id"""+where+f"""
+        ORDER BY {order} LIMIT ? OFFSET ?""",
+        (*params,viewer_id,PAGE_SIZE+1,(page-1)*PAGE_SIZE),
     ).fetchall()
     previous_page,next_page=page_links(page,len(tasks)>PAGE_SIZE)
     task_total=db().execute("SELECT COUNT(*) FROM community_tasks").fetchone()[0]
@@ -358,7 +364,7 @@ def work():
 
 @bp.get("/actividades")
 def activities():
-    rows = db().execute("SELECT * FROM community_activities ORDER BY starts_at IS NULL,starts_at DESC,id DESC").fetchall()
+    rows = db().execute("SELECT * FROM community_activities ORDER BY CASE status WHEN 'completed' THEN 0 WHEN 'planned' THEN 1 ELSE 2 END,starts_at IS NULL,starts_at DESC,id DESC").fetchall()
     items=[]
     for row in rows:
         item=dict(row);item["starts_label"]=_format_local(row["starts_at"]);item["ends_label"]=_format_local(row["ends_at"])
@@ -381,6 +387,9 @@ def calls():
         item["publish_label"]=_format_local(row["publish_at"]);item["starts_label"]=_format_local(row["starts_at"]);item["valid_label"]=_format_local(row["valid_until"])
         item["publish_input"]=_input_local(row["publish_at"]);item["starts_input"]=_input_local(row["starts_at"]);item["valid_input"]=_input_local(row["valid_until"])
         item["comments"]=_comments("call",row["id"]);items.append(item)
+    order = {"published": 0, "scheduled": 1, "expired": 2}
+    items.sort(key=lambda item: (order[item["publication_state"]],
+                                  item["starts_at"] if item["publication_state"] == "published" else ""))
     return render_template("community/calls.html", title="Convocatorias", calls=items)
 
 
@@ -543,6 +552,8 @@ def review_deliverable(ident):
     comment=field(payload,"comment",3000);connection=db();connection.execute("BEGIN IMMEDIATE");task=_task_from(connection,ident)
     if task["state"]!="review":abort(409,description="Esta tarea no tiene un entregable en revisión.")
     if task["assignee"]==actor["id"]:abort(403,description="La persona responsable no revisa su propio entregable.")
+    if "version" in payload and _identifier(payload,"version",True) != task["deliverable_version"]:
+        abort(409,description="Hay una entrega más reciente. Actualiza la página y revisa la nueva versión.")
     try:connection.execute("INSERT INTO community_task_reviews(task_id,deliverable_version,reviewer,decision,comment,created) VALUES(?,?,?,?,?,?)",(ident,task["deliverable_version"],actor["id"],decision,comment,now()))
     except sqlite3.IntegrityError as exc:
         if "UNIQUE constraint failed" in str(exc):abort(409,description="Ya registraste una revisión para esta versión.")

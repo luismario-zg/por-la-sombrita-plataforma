@@ -9,6 +9,8 @@
   <link rel="icon" href="{{ url_for('static',filename='sol.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='estilos.css') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='plataforma.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='recorridos.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='deliberacion.css') }}">
   {% block head_extra %}{% endblock %}
   <script defer src="{{ url_for('static',filename='plataforma.js') }}"></script>
   <meta property="og:title" content="{{ title }} · Por la Sombrita">
@@ -35,22 +37,18 @@
   <a class="salto" href="#contenido">Saltar al contenido</a>
   <header class="cabecera"><div class="contenedor barra">
     <a class="marca" href="/"><span class="sol" aria-hidden="true">✳</span><span>POR LA<br>SOMBRITA</span></a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navegacion-principal"><span class="nav-toggle-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>Menú</span></button>
-    <nav id="navegacion-principal" class="site-nav" aria-label="Navegación principal" data-nav-open="false">
-      <details class="nav-group"><summary class="nav-entry">Conocimiento</summary><div><a href="/comunidades-abiertas.html">Comunidades Abiertas</a><a href="/comunidad-pls.html">Comunidad PLS</a></div></details>
-      <details class="nav-group"><summary class="nav-entry">Comunidad</summary><div><a href="/#documentos">Documentos</a><a href="/bases.html">Misión y bases</a><a href="/directrices.html">Directrices</a><a href="/manual.html">Manual de operaciones</a><a href="/miembros">Personas y membresía</a><a href="/archivo-proton">Archivo Proton</a><a href="/discusiones">Discusiones</a><a href="/revision">Mesa de revisión</a></div></details>
-      <details class="nav-group"><summary class="nav-entry">Participar</summary><div><a href="/trabajo">Tareas y notificaciones</a><a href="/actividades">Actividades</a><a href="/convocatorias">Convocatorias</a><a href="/rolitas">Rolitas para el solazo</a><a href="/mejoras">Mejoras de la plataforma</a>{% if me and me.moderator_access %}<a href="/moderacion/aportaciones">Moderar aportaciones</a>{% endif %}</div></details>
-      <a class="nav-entry" href="/asistente">Pregúntale</a>
-      {% if me and me.developer_access %}<a class="nav-entry" href="/planeacion-desarrollo-plataforma">Planeación</a>{% endif %}
-      <a class="nav-participa" href="{{ url_for('account', next=request.full_path.rstrip('?')) if request.path != '/cuenta' else '/cuenta' }}">{{ me.name if me else 'Entrar' }}</a>
+    <nav id="navegacion-principal" aria-label="Navegación principal">
+      <a href="/" {% if request.path=='/' %}aria-current="page"{% endif %}>Inicio</a>
+      <a class="nav-participa" href="{{ url_for('account', next=request.full_path.rstrip('?')) if request.path != '/cuenta' else '/cuenta' }}">{{ 'Mi cuenta' if me else 'Entrar' }}</a>
     </nav>
   </div></header>
-  <div class="prototipo"><div class="contenedor">PROTOTIPO COMUNITARIO <span>Lectura pública · aportaciones invitadas con moderación · decisiones con historial</span></div></div>
   {% if me and me.must_change %}<div class="aviso contenedor">Tu contraseña es provisional. <a href="{{ url_for('account', next=request.full_path.rstrip('?')) if request.path != '/cuenta' else '/cuenta' }}">Cámbiala para comenzar a participar.</a></div>{% endif %}
   <main id="contenido">{% block content %}{% endblock %}</main>
   <footer class="pie"><div class="contenedor">
-    <div class="pie-superior"><a class="marca" href="/"><span class="sol" aria-hidden="true">✳</span><span>POR LA<br>SOMBRITA</span></a><p>Conocimiento ciudadano.<br>Una ciudad más caminable.</p><a href="/participa">Participación y privacidad ↗</a></div>
-    <div class="pie-inferior"><span>Monterrey, Nuevo León · comunidad surgida en LABNL</span><a href="/archivo-proton">Archivo público</a><a href="/discusiones?estado=history">Historial de discusiones</a><a href="/fuentes.html">Fuentes</a><a href="https://github.com/luismario-zg/por-la-sombrita-plataforma">Código público</a>{% if me and me.role=='owner' %}<a href="/administracion">Administrar permisos</a>{% endif %}</div>
+    <div class="pie-inferior"><span>Por la Sombrita · Monterrey · Prototipo comunitario</span>
+      <a href="/participa">Participación y privacidad</a><a href="/mejoras">Sugerir una mejora</a>
+      <a href="https://github.com/luismario-zg/por-la-sombrita-plataforma">Código público</a>
+    </div>
   </div></footer>
   <div id="notificacion" role="status" aria-live="polite"></div>
   {% block scripts %}{% endblock %}

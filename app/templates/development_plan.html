@@ -2,9 +2,9 @@
 {% block content %}
 <section class="seccion"><div class="contenedor planeacion-page">
   <nav class="migas" aria-label="Ruta"><a href="/">Inicio</a><span>→</span><span>Planeación de desarrollo de plataforma</span></nav>
-  <span class="eyebrow">Espacio oficial de trabajo · estado vivo</span>
-  <h1>Planeación de desarrollo de plataforma</h1>
-  <p class="texto-grande">Aquí se revisan las mejoras propuestas, se guardan respuestas y se mantiene visible qué puede implementarse, qué necesita aclaración y qué ya quedó resuelto.</p>
+  <h1>Planeación técnica</h1>
+  <p>Elige una pregunta y guarda tu respuesta. Si dictas, revisa el texto antes de guardar.</p>
+  <details><summary>Ver cifras y cómo se usan las respuestas</summary>
   <div class="plan-summary" aria-label="Resumen de la planeación">
     <div><b>{{ total }}</b><span>preguntas registradas</span></div>
     <div><b>{{ counts.pending + counts.needs_clarification }}</b><span>pendientes de respuesta</span></div>
@@ -12,6 +12,7 @@
     <div><b>{{ counts.in_progress + counts.implemented }}</b><span>en proceso o implementadas</span></div>
   </div>
   <div class="aviso plan-cycle"><strong>Cómo funciona este ciclo:</strong> responde una o varias preguntas y pulsa Guardar. La voz solo llena un borrador editable. Cuando hayas terminado, avisa a Codex; se leerán las respuestas guardadas, se ejecutará lo suficientemente definido y esta misma sección se actualizará con resultados y dudas restantes.</div>
+  </details>
   <nav class="tabs" aria-label="Contenido de planeación">
     <a href="/planeacion-desarrollo-plataforma#respuestas">Decisiones y aclaraciones pendientes</a>
     <a href="/planeacion-desarrollo-plataforma?vista=historial#respuestas">Historial de resueltas</a>
@@ -45,17 +46,18 @@
 
       {% if item.events %}
       <details class="plan-updates"><summary>Seguimiento · {{ item.events|length }} registro{{ '' if item.events|length == 1 else 's' }}</summary>
-        <ol>{% for update in item.events|reverse %}<li><time datetime="{{ update.created }}">{{ update.created }}</time> · {{ update.actor_name or 'Actualización de implementación' }}<p>{{ update.detail }}</p></li>{% endfor %}</ol>
+        <ol>{% for update in item.events|reverse %}<li><time datetime="{{ update.created }}">{{ update.created|hora }}</time> · {{ update.actor_name or 'Actualización de implementación' }}<p>{{ update.detail }}</p></li>{% endfor %}</ol>
       </details>
       {% endif %}
 
       {% if item.responses %}
       <details class="plan-responses"><summary>Respuestas anteriores · {{ item.responses|length }}</summary>
-        {% for response in item.responses %}<article><div><strong>{{ response.author_name }}</strong> · <time datetime="{{ response.created }}">{{ response.created }}</time></div><p>{{ response.body }}</p></article>{% endfor %}
+        {% for response in item.responses %}<article><div><strong>{{ response.author_name }}</strong> · <time datetime="{{ response.created }}">{{ response.created|hora }}</time></div><p>{{ response.body }}</p></article>{% endfor %}
       </details>
       {% endif %}
 
       {% if not history and me and me.developer_access and not me.must_change %}
+      <details class="plan-responses"><summary>Responder esta pregunta</summary>
       <form class="plan-response-form" data-api="/api/development/items/{{ item.key }}/responses">
         <label for="respuesta-{{ item.key }}">{{ 'Agregar otra respuesta' if item.responses else 'Escribir una respuesta' }}
           <textarea id="respuesta-{{ item.key }}" name="body" rows="3" maxlength="12000" required></textarea>
@@ -69,7 +71,7 @@
         </div>
         {% if not transcription_enabled %}<p class="form-note">El dictado todavía no está configurado.</p>{% else %}<p class="form-note">El audio se transcribe, no se conserva y no se guarda hasta que pulses Guardar.</p>{% endif %}
         <p class="form-error" role="alert"></p>
-      </form>
+      </form></details>
       {% elif not me %}<p class="plan-login"><a href="{{ url_for('account', next=request.full_path.rstrip('?')) if request.path != '/cuenta' else '/cuenta' }}">Entra con tu cuenta para responder esta pregunta.</a></p>
       {% elif me.must_change %}<p class="plan-login"><a href="{{ url_for('account', next=request.full_path.rstrip('?')) if request.path != '/cuenta' else '/cuenta' }}">Cambia tu contraseña provisional para responder.</a></p>
       {% elif not history %}<p class="form-note">Tu cuenta es de solo lectura.</p>{% endif %}

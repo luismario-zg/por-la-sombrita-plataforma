@@ -23,7 +23,7 @@ def test_participants_can_dictate_without_official_membership(app,monkeypatch,na
     form=soup.select_one('#new-thread form')
     assert form['data-transcribe-url']=='/api/threads/transcribe' and 'voice-enabled' in form['class']
     assert form.select_one('.voice-button') and form.select_one('[name=quote]')
-    assert soup.select_one('script[src$="development-plan.js"]')
+    assert soup.select_one('script[src^="/static/development-plan.js?v="]')
     assert 'microphone=(self)' in page.headers['Permissions-Policy']
     result=transcribe(c)
     assert result.status_code==200 and result.json=={'text':'Comentario transcrito para revisar.'}

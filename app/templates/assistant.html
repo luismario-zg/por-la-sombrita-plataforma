@@ -11,4 +11,4 @@
 <article id="assistant-answer" hidden><h2>Respuesta</h2><p class="preserve-lines" id="assistant-text"></p><p id="assistant-caution"></p><h3>Fuentes de esta respuesta</h3><ul id="assistant-citations"></ul></article>
 <details><summary>Fuentes consultables y actualización</summary><p>Los documentos de la plataforma se consultan en su versión vigente. Las fuentes externas son copias de lectura; una respuesta puede indicar que falta información.</p><ul>{% for source in sources %}<li><a href="{{ source.url }}" rel="noopener">{{ source.title }}</a> · consulta {{ source.fetched[:10] }}</li>{% else %}<li>La incorporación de fuentes externas está pendiente.</li>{% endfor %}</ul></details>
 </div></section>{% endblock %}
-{% block scripts %}<script defer src="/static/assistant.js"></script><script defer src="/static/development-plan.js"></script>{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='assistant.js') }}"></script><script defer src="{{ url_for('static',filename='development-plan.js') }}"></script>{% endblock %}

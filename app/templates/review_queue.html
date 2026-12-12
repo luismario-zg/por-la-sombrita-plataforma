@@ -1,1 +1,15 @@
-{% extends 'base.html' %}{% block content %}<div class="contenedor seccion"><span class="eyebrow">Herramienta de revisión y aprobación</span><h1>MESA DE REVISIÓN</h1><p>Aquí se reúnen los hilos activos para precisar la pregunta, contrastar el texto actual, proponer una redacción y hacer explícitos acuerdos y diferencias. Cada ficha resume tema, acuerdos, desacuerdos y pendientes. Los borradores de IA se revisan antes de aprobarlos; aprobar una ficha no significa aprobar un cambio.</p><ol class="pasos"><li>Conversar sobre el texto</li><li>Generar o elaborar la ficha</li><li>Revisar y aprobar su contenido</li><li>Registrar consenso, edición si procede y cierre</li></ol>{% for t in threads %}{% include '_thread_card.html' %}<a class="review-link" href="/discusiones/{{ t.id }}#ficha">Revisar ficha · {{ t.comment_count }} mensaje(s) →</a>{% else %}<div class="empty">No hay hilos pendientes de revisión. Las conversaciones comenzarán desde los documentos.</div>{% endfor %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<div class="contenedor seccion deliberacion">
+  <a class="migas" href="/discusiones">← Conversaciones</a>
+  <span class="eyebrow">Preparar acuerdos</span>
+  <h1>Mesa de revisión</h1>
+  <p>Primero aparecen las conversaciones con cierre propuesto. Revisa la ficha y contrasta el resumen con los mensajes originales. La aprobación de la ficha y el registro del consenso son decisiones separadas.</p>
+  {% for t in threads %}
+    {% include '_thread_card.html' %}
+  {% else %}
+    <p class="empty">No hay conversaciones pendientes de revisión.</p>
+  {% endfor %}
+  <a class="small-button" href="/discusiones?estado=history">Ver acuerdos y cierres anteriores</a>
+</div>
+{% endblock %}

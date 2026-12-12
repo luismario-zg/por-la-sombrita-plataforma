@@ -79,6 +79,13 @@ def create_app(config=None):
             user()
             if not g.session or not hmac.compare_digest(request.headers.get('X-CSRF-Token',''),g.session['csrf']):abort(403,description='La sesión de formulario expiró. Recarga la página.')
 
+    # La versión cambia incluso cuando el navegador conserva una copia anterior.
+    @app.url_defaults
+    def version_assets(endpoint,values):
+        if endpoint=='static' and 'filename' in values:
+            asset=Path(app.static_folder)/values['filename']
+            if asset.is_file():values.setdefault('v',asset.stat().st_mtime_ns)
+
     @app.after_request
     def headers(response):
         response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY'
@@ -150,17 +157,43 @@ def create_app(config=None):
         if not u['developer_access']:abort(403,description='Esta sección requiere el permiso de Desarrollador.')
         return u
 
+    def personal():
+        current=user()
+        if not current or current['must_change']:return {}
+        tasks=db().execute("""
+            SELECT t.id,title,due_date,state,
+                (SELECT decision FROM community_task_reviews r
+                 WHERE r.task_id=t.id AND r.deliverable_version=t.deliverable_version
+                 ORDER BY r.id DESC LIMIT 1) AS decision
+            FROM community_tasks t WHERE assignee=? AND state IN ('pending_acceptance','in_progress','review')
+            ORDER BY CASE WHEN state='pending_acceptance' THEN 0 WHEN decision='changes' THEN 1
+                          WHEN state='in_progress' THEN 2 ELSE 3 END, due_date,id
+        """,(current['id'],)).fetchall()
+        unread=db().execute('SELECT COUNT(*) FROM community_notifications WHERE user_id=? AND read_at IS NULL',(current['id'],)).fetchone()[0]
+        pending=0
+        if moderator_allowed(current):
+            pending=db().execute("""SELECT (SELECT COUNT(*) FROM guest_submissions WHERE status='pending')
+                +(SELECT COUNT(*) FROM community_task_proposals WHERE status='pending')""").fetchone()[0]
+        return dict(my_tasks=tasks,unread=unread,pending=pending)
+
     @app.get('/')
     def home():
+        return render_template('home.html',title='Una ciudad más caminable',**personal())
+
+    @app.get('/ayudar')
+    def help_page():
+        return render_template('ayudar.html',title='Quiero ayudar',**personal())
+
+    @app.get('/comunidad')
+    def community_page():
         docs=db().execute('SELECT slug,title,intro,status,version FROM documents WHERE hidden=0 ORDER BY rowid').fetchall()
-        threads=db().execute(THREAD_SELECT+' ORDER BY t.updated DESC,t.id DESC LIMIT 4').fetchall()
         since=datetime.fromtimestamp(time.time()-30*86400,timezone.utc).isoformat(timespec='seconds')
         pulse=dict(
             conversaciones=db().execute("SELECT COUNT(*) FROM threads WHERE state<>'archived'").fetchone()[0],
             aportaciones=db().execute('SELECT (SELECT COUNT(*) FROM comments WHERE created>=?)+(SELECT COUNT(*) FROM community_comments WHERE created>=?)',(since,since)).fetchone()[0],
             tareas=db().execute("SELECT COUNT(*) FROM community_tasks WHERE state='open'").fetchone()[0],
             personas=db().execute('SELECT COUNT(*) FROM users WHERE active=1').fetchone()[0])
-        return render_template('home.html',title='Una ciudad más caminable',docs=docs,threads=threads,pulse=pulse,
+        return render_template('comunidad.html',title='Conocer el proyecto',docs=docs,pulse=pulse,
             description='Por la Sombrita es una comunidad ciudadana de Monterrey que investiga y propone sombra para caminar con menos calor. Lee, comenta y súmate.')
 
     @app.get('/planeacion-desarrollo-plataforma')
@@ -255,7 +288,10 @@ def create_app(config=None):
         stale=review and (review['comment_count']!=len(comments) or review['document_version']!=t['current_version'])
         events=db().execute('SELECT e.*,u.name FROM events e LEFT JOIN users u ON u.id=e.actor WHERE thread_id=? ORDER BY e.id',(ident,)).fetchall()
         job=db().execute('SELECT id,state,error FROM ai_jobs WHERE thread_id=? ORDER BY id DESC LIMIT 1',(ident,)).fetchone()
-        return render_template('thread.html',title=t['title'],thread=t,comments=comments,review=review,payload=payload,stale=stale,events=events,job=job)
+        linked=db().execute("""SELECT id,version,reason,created,status FROM revisions
+            WHERE document=? AND source_thread=? AND version>? ORDER BY version DESC""",
+            (t['document'],ident,t['version'])).fetchall()
+        return render_template('thread.html',linked=linked,title=t['title'],thread=t,comments=comments,review=review,payload=payload,stale=stale,events=events,job=job)
 
     @app.get('/discusiones/<int:ident>/fichas')
     def review_history(ident):
@@ -350,7 +386,7 @@ def create_app(config=None):
         return render_template('members.html',title='Comunidad y membresía',members=rows[:PAGE_SIZE],totals=totals,previous_page=previous_page,next_page=next_page)
 
     @app.get('/cuenta')
-    def account():return render_template('account.html',title='Tu cuenta',return_to=safe_return_path(request.args.get('next')))
+    def account():return render_template('account.html',title='Tu cuenta',**personal(),return_to=safe_return_path(request.args.get('next')))
 
     @app.get('/administracion')
     def admin():
@@ -453,7 +489,9 @@ def create_app(config=None):
         u=require('owner','admin','reviewer','member');message=field(body(),'body',10000);limited('comment:'+str(u['id']),60,3600)
         c=db();c.execute('BEGIN IMMEDIATE');t,comments,r=thread_data(ident)
         if t['state']=='archived':abort(409,description='La discusión está archivada. Un administrador puede reabrirla.')
-        c.execute('INSERT INTO comments(thread_id,author,body,created) VALUES(?,?,?,?)',(ident,u['id'],message,now()));c.execute('UPDATE threads SET updated=? WHERE id=?',(now(),ident));c.commit();return jsonify(ok=True)
+        comment=c.execute('INSERT INTO comments(thread_id,author,body,created) VALUES(?,?,?,?)',(ident,u['id'],message,now()))
+        c.execute('UPDATE threads SET updated=? WHERE id=?',(now(),ident));c.commit()
+        return jsonify(ok=True,id=comment.lastrowid)
 
     @app.post('/api/threads/<int:ident>/review')
     def save_review(ident):
@@ -512,7 +550,9 @@ def create_app(config=None):
         if not editor_allowed(u,slug):abort(403,description='La edición requiere permiso de Editor; el núcleo también requiere administración.')
         doc=db().execute('SELECT * FROM documents WHERE slug=?',(slug,)).fetchone()
         if not doc or doc['hidden']:abort(404)
-        return render_template('editor.html',title='Editar '+doc['title'],doc=doc,markdown=html_to_markdown(doc['html']),source_thread=request.args.get('hilo',''))
+        topics=db().execute("""SELECT id,title,created FROM threads WHERE document=? AND state<>'archived'
+            ORDER BY updated DESC,id DESC""",(slug,)).fetchall()
+        return render_template('editor.html',topics=topics,title='Editar '+doc['title'],doc=doc,markdown=html_to_markdown(doc['html']),source_thread=request.args.get('hilo',''))
 
     @app.post('/api/documents/<slug>/preview-markdown')
     def preview_document_markdown(slug):
@@ -570,7 +610,7 @@ def create_app(config=None):
     @app.get('/sitemap.xml')
     def sitemap():
         from xml.sax.saxutils import escape
-        paths=['/','/archivo-proton','/discusiones','/revision','/miembros','/participa','/trabajo','/actividades','/convocatorias','/rolitas','/mejoras','/asistente']+[f"/{d['slug']}.html" for d in db().execute('SELECT slug FROM documents WHERE hidden=0')]+[f"/archivo-proton/{i['id']}" for i in db().execute("SELECT id FROM drive_items WHERE active=1 AND path<>''")]+[f"/discusiones/{t['id']}" for t in db().execute('SELECT id FROM threads')]+[f"/mejoras/{t['id']}" for t in db().execute('SELECT id FROM improvements')]
+        paths=['/','/comunidad','/ayudar','/archivo-proton','/discusiones','/revision','/miembros','/participa','/trabajo','/actividades','/convocatorias','/rolitas','/mejoras','/asistente']+[f"/{d['slug']}.html" for d in db().execute('SELECT slug FROM documents WHERE hidden=0')]+[f"/archivo-proton/{i['id']}" for i in db().execute("SELECT id FROM drive_items WHERE active=1 AND path<>''")]+[f"/discusiones/{t['id']}" for t in db().execute('SELECT id FROM threads')]+[f"/mejoras/{t['id']}" for t in db().execute('SELECT id FROM improvements')]
         return app.response_class('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+escape(app.config['BASE_URL']+p)+'</loc></url>' for p in paths)+'</urlset>',mimetype='application/xml')
 
     @app.get('/llms.txt')

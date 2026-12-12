@@ -54,7 +54,7 @@ def test_admin_form_layout_voice_and_csrf(app):
     form=soup.select_one('#section-development form')
     assert form['data-api']=='/api/improvements/section'
     assert form['data-transcribe-url']=='/api/voice/transcribe'
-    assert form.select_one('.voice-button') and soup.select_one('script[src$="development-plan.js"]')
+    assert form.select_one('.voice-button') and soup.select_one('script[src^="/static/development-plan.js?v="]')
     assert 'microphone=(self)' in response.headers['Permissions-Policy']
     assert c.post('/api/improvements/section',json=payload(),headers={'Origin':'http://localhost'}).status_code==403
     assert post(c,'/api/improvements/section',payload()).status_code==201

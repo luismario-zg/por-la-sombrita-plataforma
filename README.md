@@ -4,6 +4,15 @@ Prototipo de lectura pública y deliberación sobre los documentos de Por la Som
 
 La plataforma es independiente del bot de rutas térmicas. Conserva la identidad gráfica y los documentos públicos del proyecto, sin convertir propuestas en acuerdos ni cuentas en membresías oficiales.
 
+## Cómo participar
+
+Desde Inicio se elige **Quiero ayudar**, **Quiero opinar** o **Conocer el proyecto**.
+Al entrar con cuenta, los compromisos aparecen en Inicio y en **Mi cuenta**, junto
+a los avisos y las herramientas habilitadas. Para revisar documentos, abrir
+la biblioteca en `/comunidad#documentos` y elegir una sección. Para seguir un acuerdo,
+abrir la conversación y desplegar la ficha. Las personas con permisos ven las acciones
+que corresponden al estado actual.
+
 ## Qué permite
 
 - Leer documentos, versiones, discusiones e historial sin cuenta.
@@ -27,9 +36,9 @@ La plataforma es independiente del bot de rutas térmicas. Conserva la identidad
 - Proponer mejoras de la plataforma y, con permiso de Desarrollador, publicar y sincronizar su seguimiento con issues de GitHub. Cerrar un issue no equivale a verificar una implementación.
 - Consultar un asistente que responde únicamente con documentos públicos vigentes y copias cacheadas de fuentes públicas concretas. La respuesta conserva citas y fecha de consulta; si no hay evidencia suficiente, debe declararlo.
 - Recorrer `/trabajo`, `/mejoras`, `/discusiones` y `/miembros` en páginas de 30 elementos con `?pagina=N`; los enlaces conservan los filtros de discusiones y los encabezados muestran los totales reales.
-- Filtrar `/trabajo` a la derecha del título por categoría, prioridad y toma (`?categoria=`, `?prioridad=`, `?toma=por-tomar|tomadas|cerradas`); los filtros se combinan y se conservan al paginar.
+- Filtrar `/trabajo` desde «Filtrar» por categoría, prioridad y toma (`?categoria=`, `?prioridad=`, `?toma=por-tomar|tomadas|cerradas`); los filtros se combinan y se conservan al paginar.
 - Proponer una tarea sin cuenta desde `/trabajo` con un nombre elegido y contacto privado opcional. Queda en `community_task_proposals` y solo se publica cuando una persona con permiso de Moderador la aprueba en `/moderacion/aportaciones`; entonces aparece como tarea abierta con prioridad normal y la atribución «Propuso». Descartarla exige motivo.
-- En `/trabajo`, categoría, prioridad y estado comparten un mismo estilo de etiqueta. Para participantes, la etiqueta de categoría y la de prioridad (esta solo en tareas no cerradas) son botones: se pulsan, se elige la opción y se guarda de inmediato con registro en el historial. Las demás acciones (tomar, proponer, entregar, revisar, reportar como hecha, cerrar) forman una fila de botones y solo una queda abierta a la vez.
+- En `/trabajo`, abrir la fila de una tarea para ver su descripción y el siguiente paso. Los cambios de categoría y prioridad se guardan expresamente. Registrar un trabajo realizado y cerrar sin completar son acciones independientes. Una entrega aprobada sigue pendiente de cierre.
 - Con permiso de Desarrollador, consultar la planeación técnica, guardar respuestas con historial y mantener visibles preguntas pendientes, trabajo en proceso e implementaciones terminadas.
 - Dictar una respuesta desde el micrófono para obtener un borrador editable; el audio no se conserva y la transcripción nunca se guarda automáticamente.
 

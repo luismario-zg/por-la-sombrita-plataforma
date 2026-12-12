@@ -1,10 +1,11 @@
 {% extends 'base.html' %}{% block content %}
 <div class="contenedor seccion moderation-page">
   <span class="eyebrow">Cola privada · contactos no públicos</span>
-  <h1>APORTACIONES<br>POR REVISAR</h1>
+  <h1>Revisar aportaciones</h1>
   <p class="texto-grande">Las personas invitadas pueden proponer conversaciones y comentarios. Publicar conserva su nombre elegido; la cuenta moderadora y los datos de contacto no se presentan como autoría.</p>
   {% for item in submissions %}
   <article class="moderation-card">
+    <small>Vista previa pública</small>
     <div class="fila"><span class="badge">Pendiente #{{ item.id }}</span><strong>{{ item.display_name }}</strong><time datetime="{{ item.created }}">{{ item.created|hora }}</time></div>
     <h2>{{ item.title or 'Comentario invitado' }}</h2>
     <p class="metadata">{{ item.target_label }} · {{ 'Nueva discusión' if item.submission_type=='thread' else 'Comentario' }}</p>
@@ -22,14 +23,14 @@
     <div class="moderation-actions">
       <form data-api="/api/participation/submissions/{{ item.id }}/moderate" data-success="moderation">
         <input type="hidden" name="action" value="approve">
-        <label>Nota interna opcional<textarea name="reason" rows="2" maxlength="2000"></textarea></label>
+        <details><summary>Agregar nota interna</summary><label>Nota interna opcional<textarea name="reason" rows="2" maxlength="2000"></textarea></label></details>
         <p class="form-error" role="alert"></p><button class="boton" type="submit">Aprobar y publicar</button>
       </form>
-      <form data-api="/api/participation/submissions/{{ item.id }}/moderate" data-success="moderation">
+      <details><summary>Descartar con motivo</summary><form data-api="/api/participation/submissions/{{ item.id }}/moderate" data-success="moderation">
         <input type="hidden" name="action" value="reject">
         <label>Motivo obligatorio del descarte<textarea name="reason" rows="2" maxlength="2000" required></textarea></label>
         <p class="form-error" role="alert"></p><button class="small-button" type="submit">Descartar</button>
-      </form>
+      </form></details>
     </div>
   </article>
   {% else %}<p class="empty">No hay aportaciones pendientes de moderación.</p>{% endfor %}
@@ -37,6 +38,7 @@
   <p>Al aprobarla se publica en <a href="/trabajo">Trabajo</a> como tarea abierta con prioridad normal, con la atribución «Propuesta por» y el nombre elegido. Después puedes ajustar su categoría o prioridad desde la propia tarea.</p>
   {% for item in task_proposals %}
   <article class="moderation-card">
+    <small>Vista previa pública</small>
     <div class="fila"><span class="badge">Tarea propuesta #{{ item.id }}</span><strong>{{ item.display_name }}</strong><time datetime="{{ item.created }}">{{ item.created|hora }}</time></div>
     <h2>{{ item.title }}</h2>
     <p class="metadata">Categoría sugerida: {{ categories.get(item.category, 'General') }}</p>
@@ -53,14 +55,14 @@
     <div class="moderation-actions">
       <form data-api="/api/community/task-proposals/{{ item.id }}/moderate" data-success="moderation">
         <input type="hidden" name="action" value="approve">
-        <label>Nota interna opcional<textarea name="reason" rows="2" maxlength="2000"></textarea></label>
+        <details><summary>Agregar nota interna</summary><label>Nota interna opcional<textarea name="reason" rows="2" maxlength="2000"></textarea></label></details>
         <p class="form-error" role="alert"></p><button class="boton" type="submit">Aprobar y publicar tarea</button>
       </form>
-      <form data-api="/api/community/task-proposals/{{ item.id }}/moderate" data-success="moderation">
+      <details><summary>Descartar con motivo</summary><form data-api="/api/community/task-proposals/{{ item.id }}/moderate" data-success="moderation">
         <input type="hidden" name="action" value="reject">
         <label>Motivo obligatorio del descarte<textarea name="reason" rows="2" maxlength="2000" required></textarea></label>
         <p class="form-error" role="alert"></p><button class="small-button" type="submit">Descartar</button>
-      </form>
+      </form></details>
     </div>
   </article>
   {% else %}<p class="empty">No hay tareas propuestas pendientes.</p>{% endfor %}

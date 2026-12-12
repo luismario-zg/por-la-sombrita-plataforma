@@ -266,9 +266,10 @@ def test_anonymous_visitors_see_guest_comment_form(app):
     assert "Comentar sin cuenta" not in client(app,"ana").get("/trabajo").text
 
 
-def test_home_shows_pulse_and_first_steps(app):
+def test_home_shows_choices_and_pulse_moves_to_community(app):
     page=client(app).get("/").text
-    assert "EMPIEZA<br>EN TRES PASOS." in page and "Tareas por tomar" in page
+    assert "Quiero ayudar" in page and "Tareas por tomar" not in page
+    assert "Tareas por tomar" in client(app).get("/comunidad").text
 
 
 def test_local_time_uses_monterrey():
@@ -277,12 +278,12 @@ def test_local_time_uses_monterrey():
     assert local_time("2026-09-21","%Y-%m-%d")=="2026-09-21" and local_time(None,"%Y")is None
 
 
-def test_work_page_lists_task_index_when_many(app):
+def test_work_page_shows_each_task_once(app):
     owner=client(app,"owner")
     for n in range(6):
         post(owner,"/api/community/tasks",{"title":f"Tarea {n}","description":"Descripción.","reference":"","priority":"normal"})
     page=client(app).get("/trabajo").text
-    assert 'class="task-index"' in page and 'href="#tarea-6"' in page
+    assert page.count('class="task-card ')==6 and page.count('id="tarea-6"')==1 and page.count('<h3>Tarea 5</h3>')==1
 
 
 def test_report_task_done_in_past_with_account_or_name(app):

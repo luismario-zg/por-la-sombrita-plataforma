@@ -1,0 +1,54 @@
+{% set endpoint = '/api/community/tasks/' ~ task.id %}
+{% macro action(title,path,primary=false) %}
+<details name="acciones-{{ task.id }}"{% if primary %} class="primary"{% endif %}>
+  <summary>{{ title }}</summary>
+  <form data-api="{{ endpoint }}/{{ path }}">
+    {{ caller() }}
+    <p class="form-error" role="alert"></p>
+  </form>
+</details>
+{% endmacro %}
+<div class="task-actions" aria-label="Acciones de la tarea" role="group">
+  {% if task.state == 'open' %}
+    {% call action('Tomar tarea','take',true) %}
+      <label>¿Para cuándo puedes hacerlo?<input type="date" name="due_date" min="{{ today }}" required></label>
+      <p>Al confirmar, tú serás responsable de esta tarea.</p>
+      <button class="small-button">Confirmar que me encargo</button>
+    {% endcall %}
+    {% if people|length > 1 %}
+      {% call action('Proponer a alguien','propose') %}
+        <label>Persona<select name="assignee_id" data-number required><option value="">Elige a alguien</option>
+          {% for person in people if person.id != me.id %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}
+        </select></label>
+        <p>La persona decidirá si acepta y fijará su fecha.</p>
+        <button class="small-button">Enviar propuesta</button>
+      {% endcall %}
+    {% endif %}
+  {% elif task.state == 'pending_acceptance' and mine %}
+    {% call action('Aceptar con fecha','assignment',true) %}
+      <label>Fecha de entrega<input type="date" name="due_date" min="{{ today }}" required></label>
+      <button class="small-button" name="decision" value="accept">Confirmar que me encargo</button>
+    {% endcall %}
+    {% call action('Rechazar sin compromiso','assignment') %}
+      <label>Motivo opcional<textarea name="reason" maxlength="1000"></textarea></label>
+      <button class="small-button" name="decision" value="reject">Rechazar propuesta</button>
+    {% endcall %}
+  {% elif mine and task.state in ['in_progress','review'] %}
+    {% call action('Corregir entrega' if decision == 'changes' else 'Enviar otra versión' if task.deliverable else 'Compartir resultado','deliverable',task.state == 'in_progress') %}
+      <label>Resultado o enlace verificable<textarea name="body" maxlength="12000" required>{{ task.deliverable or '' }}</textarea></label>
+      <button class="small-button">Enviar a revisión</button>
+    {% endcall %}
+  {% elif task.state == 'review' and not reviewed %}
+    {% call action('Revisar entrega','reviews',not decision) %}
+      <input type="hidden" name="version" data-number value="{{ task.deliverable_version }}">
+      <label>Comentario para la persona responsable<textarea name="comment" maxlength="3000" required></textarea></label>
+      <div class="fila"><button class="small-button" name="decision" value="approve">Aprobar</button><button class="small-button" name="decision" value="changes">Pedir cambios</button></div>
+    {% endcall %}
+  {% endif %}
+</div>
+<details class="task-outcome"><summary>Registrar resultado o cerrar</summary>
+  <div class="task-actions">
+        <details name="acciones-{{ task.id }}"><summary>Registrar trabajo realizado</summary><form data-api="/api/community/tasks/{{ task.id }}/done" class="community-form-grid"><label>Fecha en que se realizó<input type="date" name="completed_on" max="{{ today }}" required></label><label>Quién la realizó<select name="performer_id" data-number><option value="">Otra persona sin cuenta (escribe su nombre)</option>{% for person in everyone %}<option value="{{ person.id }}"{% if person.id == me.id %} selected{% endif %}>{{ person.name }}{% if person.id == me.id %} (yo){% endif %}</option>{% endfor %}</select></label><label>Nombre, si no tiene cuenta<input name="performer_name" maxlength="160" placeholder="Solo si elegiste «Otra persona»"></label><label class="wide">Qué se hizo y evidencia<textarea name="note" maxlength="3000" required placeholder="Resultado, enlace, foto en Proton o acta donde consta"></textarea></label><p class="form-note wide">Registra trabajo ya realizado, aunque no se haya tomado aquí. Tu nombre queda en el historial como quien lo reporta.</p><p class="form-error wide" role="alert"></p><button class="small-button">Registrar como realizada</button></form></details>
+        <details name="acciones-{{ task.id }}"><summary>Cerrar sin completar</summary><form data-api="/api/community/tasks/{{ task.id }}/close"><label>¿Por qué se cierra sin completar?<textarea name="note" maxlength="3000" required></textarea></label><p class="form-error" role="alert"></p><button class="small-button">Confirmar cierre sin completar</button></form></details>
+  </div>
+</details>

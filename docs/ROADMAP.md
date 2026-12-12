@@ -83,9 +83,16 @@ controlada. Falta:
 - [ ] Manual detallado de réplica cuando la plataforma sea estable. No se planea un
   servicio multicomunidad ni se promete una plantilla vacía.
 
-## Simplificación de la navegación
+## Simplificación de la navegación · 12 de diciembre de 2026
 
-[Diagnóstico y maqueta navegable](propuesta-ux.html) sobre aa73e57. Abrir el HTML
-localmente y elegir «Leer el diagnóstico y la propuesta». Es una propuesta con
-ejemplos ficticios, sin cambios en la aplicación. Pendiente de validación con la
-comunidad antes de decidir su implementación.
+El [diagnóstico y la maqueta](propuesta-ux.html) documentan el diseño de referencia.
+La aplicación ya incorpora los tres accesos iniciales, los pendientes personales,
+los recorridos de trabajo y opinión, los recibos en contexto y las herramientas
+de gestión por permiso. Se conservan los enlaces anteriores a tareas, documentos
+y conversaciones. No se requieren cambios de esquema.
+
+Pendiente de evaluación con cinco personas, al menos tres con poca experiencia
+digital. Usar ejemplos ficticios y seguir el protocolo del diagnóstico. Registrar
+sin datos personales la primera elección, los retrocesos, la ayuda recibida y si
+distinguen revisión de publicación y aprobación de cierre. Meta de cuatro de
+cinco recorridos sin ayuda para cada actividad. Ver [validación técnica](VALIDACION.md).

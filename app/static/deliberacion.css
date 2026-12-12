@@ -1,0 +1,45 @@
+/* Lectura, conversaciones y acuerdos. */
+.deliberacion,.hilo{max-width:780px;overflow-wrap:anywhere;padding-block:40px}
+.deliberacion>h1,.hilo>h1,.documento-cabecera h1,.drive-page h1{
+ font-size:clamp(2.6rem,5.5vw,4.7rem);text-transform:none;overflow-wrap:anywhere;margin:12px 0 18px
+}
+.deliberacion>.migas{display:block;padding:0 0 14px}
+.deliberacion .tabs{flex-wrap:wrap;margin:16px 0}
+.deliberacion .tabs a,.message-links a,.submission-receipt a,.anotaciones a,.section-all,.hilo .acciones a,.comentario .fila a{
+ display:inline-flex;align-items:center;min-height:44px
+}
+.conversation-row{position:relative;padding:16px 20px;border:1px solid var(--oliva);border-radius:14px;margin:14px 0;overflow-wrap:anywhere}
+.conversation-row:hover,.conversation-row:focus-within{box-shadow:0 3px var(--tinta)}
+.conversation-row h3{font-size:1.8rem;margin:12px 0;line-height:1.06}
+.conversation-row h3 a::after{content:"";position:absolute;inset:0}
+.conversation-row .review-link{position:relative;display:block;min-height:44px;padding:10px 0;margin:4px 0 0}
+.conversation-row small{font-size:.9rem}
+.hilo .excerpt{padding:12px 18px;margin:0;border-left:5px solid var(--amarillo);background:var(--claro)}
+.hilo .contexto,.hilo .ficha,.hilo .historial,.hilo .conversacion{padding:12px 0}
+:is(.hilo,.drive-page,.guest-contact) summary,.guest-contact>summary{min-height:44px;padding:9px 0;font-weight:bold;cursor:pointer}
+.hilo>details>summary{font-size:1.15rem}
+.hilo .comentario{padding:12px 18px;margin:0 0 12px;border-radius:14px}
+.hilo .comentario:target{outline:2px solid var(--oliva)}
+.hilo .comentario p{margin-bottom:8px}
+.hilo .guest-comment{border-radius:14px}
+.hilo .guest-comment h2{font-size:2rem}
+.hilo .ficha .acciones{margin:12px 0}
+.hilo .ficha select,.editor-metadata select{max-width:100%;min-width:0;text-overflow:ellipsis}
+.message-links{display:flex;flex-wrap:wrap;gap:0 16px}
+.submission-receipt{background:var(--claro);border-left:5px solid var(--oliva);padding:16px;margin:16px 0;overflow-wrap:anywhere}
+.submission-receipt p{margin:6px 0}
+.submission-receipt button{margin:0 12px;min-height:44px}
+#documento .section-heading{display:block}
+#documento .section-tools{margin-top:12px;gap:8px;flex-wrap:wrap}
+#documento .section-tools button,.dialog-head button{min-height:44px;min-width:44px}
+#documento .anotaciones{font-size:1rem;margin-bottom:0}
+#documento .anotaciones li{margin:0}
+#documento .section-all{margin-bottom:12px;font-size:.95rem}
+@media(max-width:560px){
+ .hilo .comentario,.hilo .guest-comment,.conversation-row,dialog{padding:14px}
+ .hilo .fila,.conversation-row .fila{flex-wrap:wrap;gap:4px 12px}
+ .hilo .editor-ficha,.hilo .guest-contact{padding:10px}
+ .hilo .acciones>*{max-width:100%}
+ .hilo .boton,.hilo .small-button,dialog .boton{white-space:normal;overflow-wrap:anywhere}
+}
+@media print{.submission-receipt,.section-all,.anotaciones{display:none}}

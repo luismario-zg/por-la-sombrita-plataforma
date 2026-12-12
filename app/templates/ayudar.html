@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from '_pendiente.html' import tarea %}
+{% block content %}
+<section class="contenedor ruta">
+  <span class="eyebrow">Participación</span>
+  <h1>Quiero ayudar</h1>
+  <p>Puedes proponer una tarea sin cuenta. Para encargarte de una necesitas una cuenta habilitada.</p>
+  <div class="destinos">
+    {% if my_tasks %}{{ tarea(my_tasks[0]) }}{% endif %}
+    <a href="/trabajo?toma=por-tomar#tareas"><strong>Ver tareas disponibles</strong><span>Elige una y decide para cuándo puedes hacerla.</span></a>
+    <a href="/convocatorias"><strong>Próximos encuentros</strong><span>Consulta las convocatorias y cómo participar.</span></a>
+    <a href="/trabajo">Ver todas las tareas y proponer trabajo</a>
+  </div>
+  <a class="enlace-fuerte" href="/actividades">Ver lo que ya hicimos →</a>
+</section>
+{% endblock %}

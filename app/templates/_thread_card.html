@@ -1,1 +1,13 @@
-<article class="thread-card"><div class="fila"><span class="badge {{ t.state }}">{{ states[t.state] }}</span><small>{{ t.created|fecha }} · Inició {{ t.author_name }}</small></div><h3><a href="/discusiones/{{ t.id }}">{{ t.title }}</a></h3><p>{{ t.topic }}</p><small><a href="/discusiones/{{ t.id }}#ficha">Resumen de la discusión (ficha) →</a></small><small>{{ t.document_title|default(t.document) }} · {{ t.section_title }}{% if t.quote %} · Sobre un fragmento{% endif %}</small></article>
+<article class="thread-card conversation-row">
+  <div class="fila">
+    <span class="badge {{ t.state }}">{{ 'Reabierta' if state|default('')=='history' and t.state=='open' else states[t.state] }}</span>
+    <small>{{ t.document_title }} · {{ t.section_title }}</small>
+  </div>
+  <h3><a href="/discusiones/{{ t.id }}">{{ t.title }}</a></h3>
+  {% if t.state=='archived' %}<p>{{ t.summary|truncate(260) }}</p>
+  {% elif t.topic and t.topic!=t.title %}<p>{{ t.topic|truncate(180) }}</p>{% endif %}
+  <small>{{ t.author_name }} · {{ t.created|fecha }}</small>
+  {% if t.comment_count is defined %}
+    <a class="review-link" href="/discusiones/{{ t.id }}#ficha">Revisar ficha · {{ t.comment_count }} {{ 'mensaje' if t.comment_count==1 else 'mensajes' }} →</a>
+  {% endif %}
+</article>

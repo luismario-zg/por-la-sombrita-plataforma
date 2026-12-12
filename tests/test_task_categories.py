@@ -42,12 +42,12 @@ def test_category_migration_preserves_existing_task_and_is_repeatable(app):
         assert restored==original
 
 
-def test_task_tags_are_one_click_menus_only_for_participants(app):
+def test_task_tags_require_explicit_save_for_participants(app):
     c=client(app,'ana');ident=create_open(c,category='research').json['id']
     page=c.get('/trabajo').data.decode()
     assert f'data-api="/api/community/tasks/{ident}/priority"' in page and f'data-api="/api/community/tasks/{ident}/category"' in page
     assert 'name="priority" value="urgent"' in page and 'aria-current="true" disabled' in page
-    assert 'Cambiar prioridad</summary>' not in page and 'Guardar prioridad' not in page
+    assert "Guardar la prioridad" in page and "Guardar la categoría" in page
     anonymous=client(app).get('/trabajo').data.decode()
     assert 'Investigación' in anonymous and '/api/community/tasks/' not in anonymous and 'chip-options-title">Cambiar' not in anonymous
     with connect(app.config['DATABASE']) as db:
