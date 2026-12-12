@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Por la Sombrita · Propuesta de navegación</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4ecda;color:#191911;font:18px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(680px,91%);margin:auto}
+header,footer,.row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header{border-bottom:2px solid;padding:12px 0}
+footer{flex-wrap:wrap;border-top:1px solid #928868;padding:14px 0;font-size:15px}
+main{padding:26px 0 38px;min-height:58vh}
+a,button,summary{color:inherit;font:inherit;font-weight:700;cursor:pointer;min-height:46px;display:inline-flex;align-items:center;text-underline-offset:4px}
+summary{display:list-item;padding:10px 0}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus,textarea:focus{outline:4px solid #245876;outline-offset:3px}
+.brand{text-decoration:none;font-weight:950;line-height:1;letter-spacing:-.04em}
+.brand b{font-size:40px;color:#a75500;margin-right:8px}
+h1,h2{line-height:1.09;letter-spacing:-.04em;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,48px);margin:10px 0 18px}
+h2{font-size:24px}
+small{display:block;font-weight:bold;color:#58572e;letter-spacing:.04em}
+.row,article{border:1px solid #b9ae8f;border-radius:14px;background:#fffaf0;margin:12px 0;padding:18px}
+.row{text-decoration:none;line-height:1.28;font-size:21px}
+.row:after{content:'→';font-size:26px}
+.row span span{font-size:16px;display:block;margin-top:5px;font-weight:400}
+.go{display:flex;justify-content:center;text-decoration:none;width:100%;padding:14px;border:2px solid #191911;border-radius:12px;font-size:19px;margin:20px 0 8px}
+.go,.hot{background:#efb713;border-color:#191911}
+.row:hover,.go:hover{box-shadow:0 3px #191911}
+input,textarea{display:block;width:100%;padding:10px;font:inherit;border:1px solid;border-radius:6px;margin:6px 0 18px;background:#fff}
+textarea{min-height:110px}
+label{font-weight:bold}
+p{margin:12px 0 18px}
+article p:last-child{margin-bottom:0}
+aside{text-align:center;background:#252518;color:white;padding:7px;font-size:14px}
+details{border-top:1px solid #b9ae8f;margin-top:20px}
+@media(max-width:480px){.row,article{padding:14px}main{padding-top:18px}}
+</style>
+<aside>Maqueta · Ejemplos ficticios · Nada se envía</aside>
+<header><a class="brand" href="#inicio"><b aria-hidden="true">✳</b>POR LA<br>SOMBRITA</a><a href="#inicio">Inicio</a><a href="#cuenta" id="perfil">Entrar</a></header>
+<main tabindex="-1"></main>
+<footer><a href="#analisis">Leer el diagnóstico y la propuesta</a><a href="#reiniciar">Reiniciar ejemplo</a></footer>
+<script>
+const vista=document.querySelector('main')
+const fila=(url,titulo,ayuda,destaca=false)=>'<a class="row '+(destaca?'hot':'')+'" href="#'+url+'"><span>'+titulo+'<span>'+ayuda+'</span></span></a>'
+const boton=(url,texto)=>'<a class="go" href="#'+url+'">'+texto+'</a>'
+const volver=(url,texto)=>'<a href="#'+url+'">← '+texto+'</a>'
+const titulo=(zona,t)=>'<small>'+zona+'</small><h1>'+t+'</h1>'
+const tarea='Ubicar bancas con sombra'
+let sesion=false,estado=0,fecha='',opinion=false,propuesta=false,publicada=false
+const estadoTexto=['Disponible','Te encargas tú','En revisión']
+const formulario=(destino,datos,accion)=>'<form data-ir="'+destino+'">'+datos+'<button class="go">'+accion+'</button></form>'
+const nombre='<label>Nombre o apodo público<input required pattern=".*\\S.*" placeholder="Por ejemplo, Sol"></label>'
+const texto=t=>'<label>'+t+'<textarea required></textarea></label>'
+const aviso='<p>Una persona revisará tu aporte antes de publicarlo con el nombre que elijas. Evita incluir datos privados.</p>'
+function dibujar(){
+ let ruta=location.hash.slice(1)||'inicio'
+ if(ruta==='reiniciar'){
+  sesion=opinion=propuesta=publicada=false;estado=0;fecha=''
+  location.replace('#inicio');return
+ }
+ if((ruta==='tomar'&&estado)||(ruta==='aceptada'&&estado!==1)||(ruta==='entregar'&&estado!==1))ruta='tarea'
+ if(ruta==='opinar'&&opinion)ruta='tema'
+ if(ruta==='proponer'&&propuesta)ruta='ayuda'
+ document.querySelector('#perfil').textContent=sesion?'Mi cuenta':'Entrar'
+ const portada=titulo('Monterrey · Comunidad ciudadana','¿Cómo quieres participar?')+
+ '<p>Buscamos y proponemos lugares con sombra para caminar por Monterrey.</p>'+
+ (estado?fila('tarea',estado===1?'Continuar mi tarea':'Ver mi entrega',tarea,true):'')+
+ fila('ayuda','Quiero ayudar','Tareas disponibles y próximos encuentros',!estado)+
+ fila('charlas','Quiero opinar','Conversaciones abiertas. Puedes escribir sin cuenta.')+
+ fila('comunidad','Conocer el proyecto','Quiénes somos, documentos y acuerdos')
+ const pantallas={
+ inicio:portada,
+ ayuda:volver('inicio','Inicio')+titulo('Quiero ayudar','¿Qué puedes hacer?')+
+ fila('tarea',tarea,estadoTexto[estado]+' · Plaza del barrio')+
+ fila('evento','Caminata por el barrio','Sábado · 9 a. m. · Monterrey')+
+ (propuesta?'<p>Tu propuesta está en revisión.</p>':!sesion?'<a href="#proponer">Proponer una tarea sin cuenta</a>':''),
+ evento:volver('ayuda','Quiero ayudar')+titulo('Convocatoria abierta','Caminata por el barrio')+
+ '<article><strong>Sábado a las 9 a. m. (Monterrey)</strong><p>Nos vemos junto al quiosco de la plaza del barrio. Caminaremos media hora para identificar dónde hace falta sombra.</p></article><h2>Cómo asistir</h2><p>Llega al quiosco cinco minutos antes. En este ejemplo no necesitas inscribirte.</p>'+boton('ayuda','Ver otras actividades'),
+ proponer:volver('ayuda','Quiero ayudar')+titulo('Sin cuenta','Propón una tarea')+aviso+formulario('recibida',nombre+'<label>¿Qué hace falta?<input required></label>'+texto('¿Dónde y por qué?'),'Enviar a revisión'),
+ recibida:titulo('Propuesta recibida','Tu tarea está en revisión')+'<p>Aún no aparece en la lista pública. Si la aprueban, quedará disponible para que alguien la tome.</p>'+boton('ayuda','Volver a las tareas'),
+ tarea:volver('ayuda','Quiero ayudar')+titulo(estadoTexto[estado],tarea)+
+ '<article><strong>Plaza del barrio</strong><p>Recorre la plaza y anota qué bancas tienen sombra al mediodía. Entrega una lista con su ubicación.</p></article>'+
+ (estado===2?'<p>La comunidad puede revisar tu lista. La tarea sigue abierta hasta que se registre el cierre.</p>'+boton('inicio','Volver al inicio'):
+ estado===1?'<p>Te comprometiste para el '+fecha+'.</p>'+boton('entregar','Entregar mi resultado'):
+ sesion?boton('tomar','Elegir una fecha'):'<p>Necesitas una cuenta habilitada para asumir esta tarea. Todavía no te comprometes.</p>'+boton('acceso','Entrar para tomarla')+'<a href="#charlas">Opinar sin cuenta</a>'),
+ acceso:volver('tarea','Tarea')+titulo('Cuenta de ejemplo','Entrar para tomar la tarea')+'<p>Simularemos el acceso de una persona con permiso para tomar tareas. Volverás aquí para elegir la fecha.</p>'+formulario('tomar','','Entrar como Alex'),
+ cuenta:titulo('Mi cuenta',sesion?'Hola, Alex':'Prueba con una cuenta')+(sesion?(estado?fila('tarea',tarea,estadoTexto[estado]):'<p>No tienes tareas pendientes.</p>')+volver('inicio','Inicio'):formulario('inicio','','Entrar como Alex')),
+ tomar:volver('tarea','Tarea')+titulo(tarea,'¿Para cuándo puedes hacerlo?')+formulario('aceptada','<label>Fecha de entrega<input type="date" required></label><p>Al confirmar, tú serás responsable de esta tarea.</p>','Confirmar que me encargo'),
+ aceptada:titulo('Compromiso registrado','Ya tienes la tarea')+'<p>'+tarea+' · '+fecha+'</p><p>Cuando termines, entra a Inicio y elige “Continuar mi tarea”.</p>'+boton('inicio','Ir al inicio'),
+ entregar:volver('tarea','Mi tarea')+titulo(tarea,'Comparte tu resultado')+formulario('tarea',texto('Escribe tu lista o pega un enlace'),'Enviar a revisión'),
+ charlas:volver('inicio','Inicio')+titulo('Quiero opinar','Conversaciones abiertas')+fila('tema','¿Dónde hace falta sombra?','Plan de caminatas · '+(publicada?'Opinión publicada':opinion?'Tu aporte está en revisión':'Pregunta abierta')),
+ tema:volver('charlas','Conversaciones')+titulo('Plan de caminatas','¿Dónde hace falta sombra?')+
+ '<article><strong>Sol · Vecina</strong><p>Propongo empezar por la parada frente a la plaza. ¿Qué otros puntos incluirían?</p></article>'+
+ (publicada?'<p>Tu opinión se publicó como Alex.</p>':opinion?'<p>Tu opinión sigue en revisión. Solo tú ves este aviso.</p>':boton('opinar',sesion?'Dar mi opinión':'Opinar sin cuenta'))+
+ '<details><summary>Ver el texto que se está comentando</summary><p>Elegiremos tres puntos para observar la sombra durante la próxima caminata.</p></details>',
+ opinar:volver('tema','Conversación')+titulo('¿Dónde hace falta sombra?','Tu opinión')+(sesion?'<p>Tu comentario será público con el nombre Alex.</p>'+formulario('tema',texto('¿Qué sugieres?'),'Publicar comentario'):aviso+formulario('enviada',nombre+texto('¿Qué sugieres?'),'Enviar a revisión')),
+ enviada:titulo('Opinión recibida','Todavía no es pública')+'<p>Si la aprueban, aparecerá en “¿Dónde hace falta sombra?” con el nombre que elegiste. No necesitas enviarla otra vez.</p>'+boton('tema','Volver a la conversación'),
+ comunidad:volver('inicio','Inicio')+titulo('Comunidad','Por la Sombrita')+'<p>Somos una comunidad ciudadana surgida en LABNL. Investigamos cómo hacer más caminable Monterrey.</p>'+fila('plan','Plan de caminatas','Propuesta abierta a comentarios')+fila('acuerdos','Acuerdos','Consultar decisiones anteriores'),
+ plan:volver('comunidad','Comunidad')+titulo('Propuesta · Versión 1','Plan de caminatas')+'<h2>Recorrido</h2><p>Elegiremos tres puntos para observar la sombra durante la próxima caminata.</p>'+boton('tema','Ver conversación y opinar'),
+ acuerdos:volver('comunidad','Comunidad')+titulo('Acuerdos','Aún no hay acuerdos en este ejemplo')+'<p>El plan de caminatas sigue en discusión.</p>'+boton('plan','Leer la propuesta'),
+ analisis:document.querySelector('template').innerHTML
+ }
+ vista.innerHTML=Object.hasOwn(pantallas,ruta)?pantallas[ruta]:portada
+ vista.focus({preventScroll:true});window.scrollTo(0,0)
+}
+vista.onsubmit=e=>{
+ e.preventDefault()
+ const form=e.target,ir=form.dataset.ir
+ for(const campo of form.querySelectorAll('input,textarea')){
+  campo.setCustomValidity(campo.value.trim()?'':'Escribe una respuesta.')
+  campo.oninput=()=>campo.setCustomValidity('')
+  if(!campo.reportValidity())return
+ }
+ if(ir==='inicio'||ir==='tomar')sesion=true
+ if(ir==='aceptada'){estado=1;fecha=form.querySelector('input').value.split('-').reverse().join('/')}
+ if(ir==='tarea')estado=2
+ if(ir==='tema')publicada=opinion=true
+ if(ir==='enviada')opinion=true
+ if(ir==='recibida')propuesta=true
+ location.hash=ir
+}
+window.onhashchange=dibujar
+</script>
+<template>
+<a href="#inicio">← Probar la maqueta</a>
+<small>Por la Sombrita · Propuesta para discutir</small>
+<h1>Menos decisiones antes de participar</h1>
+<p>Revisión de plantillas, permisos y respuestas de la plataforma en aa73e57. Los problemas de comprensión son hipótesis para probar con personas. Los ejemplos de la maqueta son ficticios y se reinician al recargar.</p>
+<h2>Lo que cambiaría primero</h2>
+<article><strong>1. Elegir un camino</strong>
+<p>En base.html hay 15 enlaces públicos repartidos en tres desplegables, además de Pregúntale y Entrar. En home.html, “Súmate” lleva a tres pasos. Parece que hay que conocer la comunidad y opinar antes de tomar una tarea. Más abajo hay otras seis tarjetas de participación.</p>
+<p>Presentar tres opciones independientes. Cuando ya hay un compromiso, destacar “Continuar mi tarea” con fecha y dejar las demás en segundo plano. Conservar la ilustración local en tamaño reducido, papel y amarillo. Mover cifras, historia y enlaces técnicos fuera del primer recorrido.</p></article>
+<article><strong>2. Encontrar trabajo antes de crearlo</strong>
+<p>En community/work.html, quienes pueden crear ven el formulario antes de sus avisos y tareas. Con más de cinco tareas hay índice y fichas. Una tarea abierta puede ofrecer tomar, proponer a alguien, registrar trabajo hecho y cerrar, además de etiquetas editables, historial y comentarios.</p>
+<p>Mostrar primero pendientes propios y después tareas disponibles. Una fila por tarea con título, estado y fecha cuando exista. Al abrir, explicar qué hay que entregar. Mantener filtros en “Filtrar” y creación en “Proponer tarea” o “Crear tarea” según acceso. Cambiar categoría o prioridad con “Editar detalles” y guardado explícito. Separar registrar trabajo ya hecho de cerrar sin completar.</p></article>
+<article><strong>3. Facilitar la conversación</strong>
+<p>En document.html comentar una sección depende de reconocer un icono o seleccionar texto. En thread.html la ficha y su contexto preceden a los mensajes. Para invitados, el formulario está plegado. En plataforma.js el envío limpia el formulario y deja el recibo en un aviso general.</p>
+<p>Mostrar “Comentar esta sección” junto al texto. Mantener la selección de frase como opción. Si existe una conversación, ofrecer responder o abrir otro tema. Mostrar pregunta, cita breve, mensajes y respuesta. Dejar la ficha completa, versiones e historial disponibles al desplegar. Tras enviar, confirmar en ese mismo lugar qué se publicó y qué espera revisión. El aviso de la maqueta dura solo durante la visita.</p></article>
+<h2>Dónde encontrar cada cosa</h2>
+<p><strong>Inicio</strong> siempre vuelve a las tres opciones. “Entrar” cambia a “Mi cuenta” con avisos y responsabilidades. El enlace a una tarea o conversación sigue abriendo directamente ese contenido. Al entrar o cambiar contraseña, regresar al punto de origen.</p>
+<p><strong>Quiero ayudar</strong> agrupa tareas y próximos encuentros. Primero las invitaciones vigentes con fecha local, lugar e instrucciones. Si faltan instrucciones, ofrecer preguntar. Las actividades realizadas quedan en “Lo que hicimos”. Evitar prometer inscripción cuando solo existe una convocatoria.</p>
+<p><strong>Quiero opinar</strong> abre conversaciones con preguntas concretas. Si no hay temas, ofrecer elegir un documento para comentar. Aquí también se encuentra “Sugerir una mejora del sitio”.</p>
+<p><strong>Conocer el proyecto</strong> reúne personas, documentos, acuerdos, actividades anteriores, archivo público y Rolitas. Incluir “Preguntar sobre el proyecto” como ayuda con fuentes. Conservar los enlaces públicos a versiones, mesa de revisión e historial.</p>
+<p><strong>Mi cuenta</strong> muestra las herramientas según permisos. Separar moderación, revisión de acuerdos, administración y planeación técnica. Dar acceso contextual desde cada contenido. Conservar las rutas actuales y los enlaces compartidos.</p>
+<h2>Recorridos de gestión</h2>
+<p><strong>Proponer y moderar.</strong> La persona invitada elige nombre público y escribe título y detalles. Contacto privado opcional, plegado. Recibe confirmación de revisión. Quien modera abre un aviso, ve el destino y una vista previa pública. Elige “Aprobar y publicar” o “Descartar con motivo”. Al publicar, mostrar enlace al resultado y acceso al siguiente pendiente. Nunca mostrar contactos en la vista pública.</p>
+<p><strong>Asignar y entregar.</strong> Una invitación aparece como “Te proponen esta tarea”. Aceptar con fecha o rechazar sin compromiso. Tras entregar, la persona responsable ve “En revisión”. Otra persona habilitada puede aprobar o pedir cambios con comentario. Mostrar la decisión de la última versión y ofrecer “Corregir entrega” cuando corresponda. La aprobación no cierra la tarea. El cierre requiere registrar el resultado por separado.</p>
+<p><strong>Construir un acuerdo.</strong> Desde la conversación, abrir “Preparar acuerdo”. Revisar el resumen y mensajes de respaldo, actualizarlo si cambió la conversación, aprobar la ficha y proponer cierre. Mostrar “Ficha revisada · decisión pendiente”. Elegir la revisión vinculada por título y fecha en lugar de pedir un ID. Registrar resultado y consenso, con o sin edición. Conservar reapertura, historial y aprobación humana. Una propuesta sigue identificada como tal.</p>
+<h2>Cómo comprobar si funciona</h2>
+<p>Primero probar inicio, tareas y opinión sin cuenta. Después extender lo aprendido a convocatorias y herramientas de gestión. La maqueta representa una selección de recorridos. No simula permisos reales ni la cola interna.</p>
+<p>Invitar a cinco personas, al menos tres con poca experiencia digital. En sus teléfonos, alternar el orden entre la interfaz actual y la propuesta con casos equivalentes y datos ficticios. Pedirles señalar un lugar sin sombra sin registrarse, encontrar cuándo será una caminata y retomar una tarea para entregarla. Preguntar al final qué pasó y quién debe actuar ahora.</p>
+<p>Registrar primera elección, retrocesos, ayuda solicitada, tiempo y comprensión del resultado. Meta inicial por recorrido: cuatro de cinco lo terminan sin ayuda y nadie confunde envío con publicación o compromiso. Si falla, corregir ese paso antes de ampliar el cambio. Probar aparte con moderación y coordinación que sepan distinguir revisión, publicación y cierre.</p>
+<p>Comprobar teclado, lector de pantalla, ampliación al 200 %, botones de al menos 44 px y estados expresados con palabras. Ante un error, conservar el texto, explicar cómo corregirlo y permitir reintentar sin duplicar envíos.</p>
+<a href="#inicio">Volver a la maqueta</a>
+</template>
+<script>dibujar()</script>
+</html>

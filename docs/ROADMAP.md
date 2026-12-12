@@ -82,3 +82,10 @@ controlada. Falta:
 - [ ] Evaluación de accesibilidad con personas y tecnologías de apoyo.
 - [ ] Manual detallado de réplica cuando la plataforma sea estable. No se planea un
   servicio multicomunidad ni se promete una plantilla vacía.
+
+## Simplificación de la navegación
+
+[Diagnóstico y maqueta navegable](propuesta-ux.html) sobre aa73e57. Abrir el HTML
+localmente y elegir «Leer el diagnóstico y la propuesta». Es una propuesta con
+ejemplos ficticios, sin cambios en la aplicación. Pendiente de validación con la
+comunidad antes de decidir su implementación.
